@@ -1,0 +1,6 @@
+{
+  "name": "Consejo",
+  "description": "Calendario público, solicitud de eventos y panel de gestión para el Consejo de Hermandades de Roblox.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

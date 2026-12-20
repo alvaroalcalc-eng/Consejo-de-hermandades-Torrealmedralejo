@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "PublicEvent": {
+      "title": "PublicEvent",
+      "description": "Evento oficial publicado en el calendario público del Consejo de Hermandades de Roblox (sin datos personales).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Título del evento oficial (2..120 caracteres)." },
+        "hermandad": { "type": "string", "description": "Nombre de la hermandad organizadora (2..100 caracteres)." },
+        "eventDate": { "type": "string", "description": "Fecha en formato YYYY-MM-DD." },
+        "eventTime": { "type": "string", "description": "Hora opcional en formato HH:mm." },
+        "category": { "type": "string", "enum": ["PROCESION", "CULTO", "ENSAYO", "CABILDO", "EXTRAORDINARIA", "OTRO"] },
+        "location": { "type": "string", "description": "Servidor, iglesia o mapa de Roblox." },
+        "description": { "type": "string", "description": "Descripción pública del acto." },
+        "councilNote": { "type": "string", "description": "Nota oficial opcional del Consejo." },
+        "sourceRequestId": { "type": "string", "description": "ID opcional de la solicitud aprobada que originó este evento." },
+        "status": { "type": "string", "enum": ["PUBLICADO", "CANCELADO"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito con FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Escrito con FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "hermandad", "eventDate", "category", "description", "status", "createdAt", "updatedAt"]
+    },
+    "EventRequest": {
+      "title": "EventRequest",
+      "description": "Solicitud privada enviada por un Hermano Mayor para aprobación del Consejo.",
+      "type": "object",
+      "properties": {
+        "requesterId": { "type": "string", "description": "UID de Firebase Auth del solicitante." },
+        "requesterEmail": { "type": "string", "description": "Correo Gmail verificado del solicitante." },
+        "requesterName": { "type": "string", "description": "Nombre visible del solicitante." },
+        "hermandad": { "type": "string", "description": "Hermandad solicitante." },
+        "title": { "type": "string", "description": "Título propuesto del evento." },
+        "eventDate": { "type": "string", "description": "Fecha solicitada en formato YYYY-MM-DD." },
+        "eventTime": { "type": "string", "description": "Hora propuesta opcional en formato HH:mm." },
+        "category": { "type": "string", "enum": ["PROCESION", "CULTO", "ENSAYO", "CABILDO", "EXTRAORDINARIA", "OTRO"] },
+        "location": { "type": "string", "description": "Lugar o mapa de Roblox." },
+        "description": { "type": "string", "description": "Detalles y descripción del evento." },
+        "status": { "type": "string", "enum": ["PENDIENTE", "ACEPTADO", "RECHAZADO"] },
+        "rejectionReason": { "type": "string", "description": "Motivo comunicado al solicitante si se rechaza." },
+        "councilNotes": { "type": "string", "description": "Notas o cambios comunicados por el Consejo." },
+        "publishedEventId": { "type": "string", "description": "ID del documento creado en public_events si fue aceptada." },
+        "wasModifiedByCouncil": { "type": "boolean", "description": "Indica si el Consejo editó la solicitud antes de aceptarla." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito con FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Escrito con FieldValue.serverTimestamp()." }
+      },
+      "required": ["requesterId", "requesterEmail", "requesterName", "hermandad", "title", "eventDate", "category", "description", "status", "wasModifiedByCouncil", "createdAt", "updatedAt"]
+    },
+    "CouncilMember": {
+      "title": "CouncilMember",
+      "description": "Correo Gmail autorizado para acceder al panel de gestión del Consejo.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Correo Gmail en minúsculas." },
+        "displayName": { "type": "string", "description": "Nombre o cargo del miembro." },
+        "role": { "type": "string", "enum": ["ADMIN", "MIEMBRO"] },
+        "addedByEmail": { "type": "string", "description": "Correo del miembro que concedió el acceso." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito con FieldValue.serverTimestamp()." }
+      },
+      "required": ["email", "displayName", "role", "addedByEmail", "createdAt"]
+    },
+    "Hermandad": {
+      "title": "Hermandad",
+      "description": "Ficha pública de una Hermandad registrada en el Consejo de Roblox.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nombre oficial de la hermandad." },
+        "titular": { "type": "string", "description": "Advocación o imagen titular." },
+        "sede": { "type": "string", "description": "Sede canónica / juego de Roblox." },
+        "colorHex": { "type": "string", "description": "Color corporativo #RRGGBB." },
+        "hermanoMayorNombre": { "type": "string", "description": "Nombre o usuario de Roblox del Hermano Mayor." },
+        "descripcion": { "type": "string", "description": "Reseña de la hermandad." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito con FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Escrito con FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "titular", "sede", "colorHex", "hermanoMayorNombre", "descripcion", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Comunicado oficial del Consejo visible en el inicio público.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Titular del comunicado." },
+        "body": { "type": "string", "description": "Texto del aviso oficial." },
+        "priority": { "type": "string", "enum": ["NORMAL", "URGENTE"] },
+        "authorName": { "type": "string", "description": "Cargo o nombre del autor." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Escrito con FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Escrito con FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "body", "priority", "authorName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/public_events/{eventId}": {
+      "schema": { "$ref": "#/entities/PublicEvent" },
+      "description": "Calendario público sin datos personales; solo escriben Miembros del Consejo."
+    },
+    "/event_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/EventRequest" },
+      "description": "Solicitudes privadas creadas por Hermanos Mayores y gestionadas por Miembros del Consejo."
+    },
+    "/council_members/{memberId}": {
+      "schema": { "$ref": "#/entities/CouncilMember" },
+      "description": "Lista blanca de correos Gmail autorizados para el panel de gestión del Consejo."
+    },
+    "/hermandades/{hermandadId}": {
+      "schema": { "$ref": "#/entities/Hermandad" },
+      "description": "Directorio público de hermandades de Roblox."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Comunicados y avisos oficiales del Consejo."
+    }
+  }
+}

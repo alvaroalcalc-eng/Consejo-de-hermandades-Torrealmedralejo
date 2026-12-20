@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Consejo</string>
+    <string name="brand_full_title">Consejo de Hermandades</string>
+    <string name="brand_subtitle">Roblox · Calendario y Gestión Oficial</string>
+    <string name="nav_calendar">Calendario</string>
+    <string name="nav_hermandades">Hermandades</string>
+    <string name="nav_requests">Solicitudes</string>
+    <string name="nav_panel">Gestión</string>
+    <string name="nav_access">Acceder</string>
+    <string name="btn_sign_in_google">Continuar con Gmail</string>
+    <string name="btn_sign_out">Cerrar sesión</string>
+    <string name="cd_hero_banner">Arcos iluminados con faroles y estandartes del Consejo</string>
+    <string name="cd_auth_banner">Puerta iluminada por candelabros al atardecer</string>
+    <string name="cd_empty_calendar">Pergamino con sello dorado del calendario</string>
+    <string name="cd_consejo_crest">Escudo del Consejo de Hermandades</string>
+    <string name="cd_prev_month">Mes anterior</string>
+    <string name="cd_next_month">Mes siguiente</string>
+    <string name="cd_add_event">Crear nuevo evento</string>
+    <string name="cd_close">Cerrar</string>
+    <string name="cd_delete">Eliminar</string>
+    <string name="cd_edit">Editar</string>
+</resources>

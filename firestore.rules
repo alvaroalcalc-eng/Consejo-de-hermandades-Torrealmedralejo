@@ -1,0 +1,265 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function emailDocId(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isPrimaryAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email.lower() == 'alvaroalcalc@gmail.com';
+    }
+
+    function isCouncilMember() {
+      return isPrimaryAdmin() || (
+        isVerifiedUser()
+        && exists(/databases/$(database)/documents/council_members/$(emailDocId(request.auth.token.email)))
+      );
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['PROCESION', 'CULTO', 'ENSAYO', 'CABILDO', 'EXTRAORDINARIA', 'OTRO'];
+    }
+
+    function isValidEventDate(dateStr) {
+      return dateStr is string && dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+
+    function isValidPublicEvent(data) {
+      return data.keys().hasAll(['title', 'hermandad', 'eventDate', 'category', 'description', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'hermandad', 'eventDate', 'eventTime', 'category', 'location', 'description', 'councilNote', 'sourceRequestId', 'status', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.hermandad is string && data.hermandad.size() >= 2 && data.hermandad.size() <= 100
+        && isValidEventDate(data.eventDate)
+        && (!('eventTime' in data) || (data.eventTime is string && data.eventTime.size() <= 10))
+        && isValidCategory(data.category)
+        && (!('location' in data) || (data.location is string && data.location.size() <= 120))
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1500
+        && (!('councilNote' in data) || (data.councilNote is string && data.councilNote.size() <= 600))
+        && (!('sourceRequestId' in data) || (data.sourceRequestId is string && data.sourceRequestId.size() <= 128))
+        && data.status in ['PUBLICADO', 'CANCELADO']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEventRequest(data) {
+      return data.keys().hasAll(['requesterId', 'requesterEmail', 'requesterName', 'hermandad', 'title', 'eventDate', 'category', 'description', 'status', 'wasModifiedByCouncil', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['requesterId', 'requesterEmail', 'requesterName', 'hermandad', 'title', 'eventDate', 'eventTime', 'category', 'location', 'description', 'status', 'rejectionReason', 'councilNotes', 'publishedEventId', 'wasModifiedByCouncil', 'createdAt', 'updatedAt'])
+        && data.requesterId is string && data.requesterId.size() >= 1 && data.requesterId.size() <= 128
+        && data.requesterEmail is string && data.requesterEmail.size() >= 3 && data.requesterEmail.size() <= 160
+        && data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 120
+        && data.hermandad is string && data.hermandad.size() >= 2 && data.hermandad.size() <= 100
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && isValidEventDate(data.eventDate)
+        && (!('eventTime' in data) || (data.eventTime is string && data.eventTime.size() <= 10))
+        && isValidCategory(data.category)
+        && (!('location' in data) || (data.location is string && data.location.size() <= 120))
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 1500
+        && data.status in ['PENDIENTE', 'ACEPTADO', 'RECHAZADO']
+        && (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 600))
+        && (!('councilNotes' in data) || (data.councilNotes is string && data.councilNotes.size() <= 600))
+        && (!('publishedEventId' in data) || (data.publishedEventId is string && data.publishedEventId.size() <= 128))
+        && data.wasModifiedByCouncil is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCouncilMember(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'addedByEmail', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'addedByEmail', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email == data.email.lower()
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['ADMIN', 'MIEMBRO']
+        && data.addedByEmail is string && data.addedByEmail.size() >= 5 && data.addedByEmail.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHermandad(data) {
+      return data.keys().hasAll(['name', 'titular', 'sede', 'colorHex', 'hermanoMayorNombre', 'descripcion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'titular', 'sede', 'colorHex', 'hermanoMayorNombre', 'descripcion', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.titular is string && data.titular.size() >= 1 && data.titular.size() <= 120
+        && data.sede is string && data.sede.size() >= 1 && data.sede.size() <= 120
+        && data.colorHex is string && data.colorHex.matches('^#[0-9A-Fa-f]{6}$')
+        && data.hermanoMayorNombre is string && data.hermanoMayorNombre.size() >= 1 && data.hermanoMayorNombre.size() <= 80
+        && data.descripcion is string && data.descripcion.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'body', 'priority', 'authorName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'body', 'priority', 'authorName', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.body is string && data.body.size() >= 2 && data.body.size() <= 1500
+        && data.priority in ['NORMAL', 'URGENTE']
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- 1. PUBLIC CALENDAR (Zero PII) ---
+    match /public_events/{eventId} {
+      allow get, list: if true;
+
+      allow create: if isCouncilMember()
+        && isValidId(eventId)
+        && isValidPublicEvent(incoming())
+        && incoming().createdAt <= request.time;
+
+      allow update: if isCouncilMember()
+        && isValidId(eventId)
+        && isValidPublicEvent(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'hermandad', 'eventDate', 'eventTime', 'category', 'location', 'description', 'councilNote', 'sourceRequestId', 'status', 'updatedAt']);
+
+      allow delete: if isCouncilMember() && isValidId(eventId);
+    }
+
+    // --- 2. PRIVATE EVENT REQUESTS ---
+    match /event_requests/{requestId} {
+      allow get: if isVerifiedUser()
+        && isValidId(requestId)
+        && (existing().requesterId == request.auth.uid || isCouncilMember());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.requesterId == request.auth.uid || isCouncilMember());
+
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidEventRequest(incoming())
+        && incoming().requesterId == request.auth.uid
+        && incoming().requesterEmail.lower() == request.auth.token.email.lower()
+        && incoming().status == 'PENDIENTE'
+        && incoming().wasModifiedByCouncil == false
+        && !('rejectionReason' in incoming())
+        && !('publishedEventId' in incoming())
+        && incoming().createdAt <= request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidEventRequest(incoming())
+        && incoming().requesterId == existing().requesterId
+        && incoming().requesterEmail == existing().requesterEmail
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Tier 1: Miembro del Consejo (modificar, aceptar o rechazar)
+          (isCouncilMember()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'hermandad', 'title', 'eventDate', 'eventTime', 'category', 'location',
+              'description', 'status', 'rejectionReason', 'councilNotes',
+              'publishedEventId', 'wasModifiedByCouncil', 'updatedAt'
+            ]))
+          ||
+          // Tier 2: Hermano Mayor propietario (solo mientras siga PENDIENTE)
+          (existing().requesterId == request.auth.uid
+            && existing().status == 'PENDIENTE'
+            && incoming().status == 'PENDIENTE'
+            && incoming().wasModifiedByCouncil == existing().wasModifiedByCouncil
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'hermandad', 'title', 'eventDate', 'eventTime', 'category', 'location',
+              'description', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(requestId)
+        && (isCouncilMember() || (existing().requesterId == request.auth.uid && existing().status == 'PENDIENTE'));
+    }
+
+    // --- 3. COUNCIL MEMBERS ALLOWLIST ---
+    match /council_members/{memberId} {
+      allow get: if isVerifiedUser()
+        && isValidId(memberId)
+        && (isCouncilMember() || memberId == emailDocId(request.auth.token.email));
+
+      allow list: if isCouncilMember();
+
+      allow create: if isCouncilMember()
+        && isValidId(memberId)
+        && isValidCouncilMember(incoming())
+        && memberId == emailDocId(incoming().email)
+        && incoming().addedByEmail.lower() == request.auth.token.email.lower()
+        && incoming().createdAt <= request.time;
+
+      allow update: if isCouncilMember()
+        && isValidId(memberId)
+        && isValidCouncilMember(incoming())
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role']);
+
+      allow delete: if isCouncilMember()
+        && isValidId(memberId)
+        && memberId != 'alvaroalcalc_gmail_com';
+    }
+
+    // --- 4. PUBLIC BROTHERHOOD DIRECTORY ---
+    match /hermandades/{hermandadId} {
+      allow get, list: if true;
+
+      allow create: if isCouncilMember()
+        && isValidId(hermandadId)
+        && isValidHermandad(incoming())
+        && incoming().createdAt <= request.time;
+
+      allow update: if isCouncilMember()
+        && isValidId(hermandadId)
+        && isValidHermandad(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'titular', 'sede', 'colorHex', 'hermanoMayorNombre', 'descripcion', 'updatedAt']);
+
+      allow delete: if isCouncilMember() && isValidId(hermandadId);
+    }
+
+    // --- 5. PUBLIC COUNCIL ANNOUNCEMENTS ---
+    match /announcements/{announcementId} {
+      allow get, list: if true;
+
+      allow create: if isCouncilMember()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().createdAt <= request.time;
+
+      allow update: if isCouncilMember()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'priority', 'authorName', 'updatedAt']);
+
+      allow delete: if isCouncilMember() && isValidId(announcementId);
+    }
+  }
+}
